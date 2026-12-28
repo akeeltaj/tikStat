@@ -1,0 +1,29 @@
+name: Privacy & Secret Guard
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Secret scan (gitleaks)
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Block RFC 1918 private IPs in tracked files
+        run: |
+          if git grep -nE '(^|[^0-9.])(10\.[0-9]{1,3}|172\.(1[6-9]|2[0-9]|3[01])|192\.168)\.[0-9]{1,3}\.[0-9]{1,3}([^0-9.]|$)' -- ':!.github/workflows/privacy-guard.yml' ':!AGENTS.md'; then
+            echo "ERROR: RFC 1918 IP found. Use RFC 5737 documentation IPs (192.0.2.x, 198.51.100.x, 203.0.113.x)." >&2
+            exit 1
+          fi
