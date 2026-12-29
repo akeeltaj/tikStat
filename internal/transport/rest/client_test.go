@@ -6,6 +6,7 @@ package rest_test
 import (
 	"bytes"
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"encoding/pem"
 	"errors"
@@ -438,4 +439,150 @@ func TestMonitorByIDsBatchAndFallback(t *testing.T) {
 			t.Fatalf("unexpected results: %s, %s", res[0], res[1])
 		}
 	})
+}
+
+func TestClientRejectsRedirects(t *testing.T) {
+	t.Parallel()
+
+	var targetHits int
+	var mu sync.Mutex
+
+	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/webfig/" {
+			mu.Lock()
+			targetHits++
+			mu.Unlock()
+			_, _ = w.Write([]byte("<html>login</html>"))
+			return
+		}
+		http.Redirect(w, r, "/webfig/", http.StatusFound)
+	}))
+	defer srv.Close()
+
+	caPath := writeServerCAFile(t, srv)
+	client, err := rest.NewClient(rest.ClientOptions{
+		Address:        srv.URL,
+		Username:       config.Secret("tikstat-ro"),
+		Password:       config.Secret("synthetic-secret"),
+		TLS:            config.TLSConfig{CAFile: caPath},
+		RequestTimeout: 5 * time.Second,
+	})
+	if err != nil {
+		t.Fatalf("NewClient failed: %v", err)
+	}
+	defer func() { _ = client.Close() }()
+
+	if _, err := client.Get(context.Background(), "/system/resource", nil); err == nil {
+		t.Fatal("expected error on 302 redirect for GET, got nil")
+	} else if !strings.Contains(err.Error(), "302") {
+		t.Errorf("GET redirect error = %q, want status 302", err.Error())
+	}
+
+	if _, err := client.Post(context.Background(), "/interface/ethernet/monitor", map[string]string{"once": ""}); err == nil {
+		t.Fatal("expected error on 302 redirect for POST, got nil")
+	} else if !strings.Contains(err.Error(), "302") {
+		t.Errorf("POST redirect error = %q, want status 302", err.Error())
+	}
+
+	mu.Lock()
+	hits := targetHits
+	mu.Unlock()
+	if hits != 0 {
+		t.Fatalf("redirect target hit %d times, want 0", hits)
+	}
+}
+
+func TestClientScrubsBasicAuthToken(t *testing.T) {
+	t.Parallel()
+
+	const (
+		user     = "tikstat-ro"
+		password = "synthetic-password-42"
+	)
+	token := base64.StdEncoding.EncodeToString([]byte(user + ":" + password))
+
+	cases := []struct {
+		name        string
+		contentType string
+		body        string
+	}{
+		{
+			name:        "json detail echoes base64 token",
+			contentType: "application/json",
+			body:        `{"error":401,"message":"Unauthorized","detail":"bad Authorization: Basic ` + token + `"}`,
+		},
+		{
+			name:        "html body echoes base64 token",
+			contentType: "text/html",
+			body:        `<html>rejected ` + token + `</html>`,
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				w.Header().Set("Content-Type", tc.contentType)
+				w.WriteHeader(http.StatusUnauthorized)
+				_, _ = w.Write([]byte(tc.body))
+			}))
+			defer srv.Close()
+
+			caPath := writeServerCAFile(t, srv)
+			client, err := rest.NewClient(rest.ClientOptions{
+				Address:        srv.URL,
+				Username:       config.Secret(user),
+				Password:       config.Secret(password),
+				TLS:            config.TLSConfig{CAFile: caPath},
+				RequestTimeout: 5 * time.Second,
+			})
+			if err != nil {
+				t.Fatalf("NewClient failed: %v", err)
+			}
+			defer func() { _ = client.Close() }()
+
+			_, err = client.Get(context.Background(), "/system/identity", nil)
+			if err == nil {
+				t.Fatal("expected error, got nil")
+			}
+			if !errors.Is(err, transport.ErrUnauthorized) {
+				t.Fatalf("error = %v, want ErrUnauthorized", err)
+			}
+			if strings.Contains(err.Error(), token) {
+				t.Fatalf("error leaked base64 Basic Auth token: %q", err.Error())
+			}
+			if !strings.Contains(err.Error(), "[REDACTED]") {
+				t.Fatalf("expected [REDACTED] placeholder in error: %q", err.Error())
+			}
+		})
+	}
+}
+
+func TestNewClientDoesNotLeakMalformedAddressCredentials(t *testing.T) {
+	t.Parallel()
+
+	const secret = "embedded-secret-value-99"
+	addresses := []string{
+		"https://metrics-ro:" + secret + "%ZZ@192.0.2.10",
+		"metrics-ro:" + secret + "%ZZ@192.0.2.10",
+	}
+
+	for _, addr := range addresses {
+		t.Run(addr, func(t *testing.T) {
+			t.Parallel()
+
+			_, err := rest.NewClient(rest.ClientOptions{
+				Address:  addr,
+				Username: config.Secret("metrics-ro"),
+				Password: config.Secret("other"),
+			})
+			if err == nil {
+				t.Fatalf("expected error for malformed address, got nil")
+			}
+			if strings.Contains(err.Error(), secret) {
+				t.Fatalf("NewClient error leaked embedded credential: %q", err.Error())
+			}
+		})
+	}
 }

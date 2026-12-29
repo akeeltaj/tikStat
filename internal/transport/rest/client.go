@@ -10,6 +10,7 @@ import (
 	"context"
 	"crypto/tls"
 	"crypto/x509"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -85,6 +86,7 @@ type Client struct {
 	host           string
 	username       config.Secret
 	password       config.Secret
+	basicAuthToken config.Secret
 	requestTimeout time.Duration
 	httpClient     *http.Client
 }
@@ -120,13 +122,25 @@ func NewClient(opts ClientOptions) (*Client, error) {
 		}).DialContext,
 	}
 
+	var basicAuthToken config.Secret
+	if opts.Username.Raw() != "" || opts.Password.Raw() != "" {
+		raw := opts.Username.Raw() + ":" + opts.Password.Raw()
+		basicAuthToken = config.Secret(base64.StdEncoding.EncodeToString([]byte(raw)))
+	}
+
 	return &Client{
 		scheme:         scheme,
 		host:           host,
 		username:       opts.Username,
 		password:       opts.Password,
+		basicAuthToken: basicAuthToken,
 		requestTimeout: opts.RequestTimeout,
-		httpClient:     &http.Client{Transport: tr},
+		httpClient: &http.Client{
+			Transport: tr,
+			CheckRedirect: func(*http.Request, []*http.Request) error {
+				return http.ErrUseLastResponse
+			},
+		},
 	}, nil
 }
 
@@ -196,6 +210,9 @@ func (c *Client) do(ctx context.Context, method, path string, query url.Values, 
 		return nil, fmt.Errorf("rest: %s %s: response body exceeds limit of %d bytes", method, path, MaxResponseBytes)
 	}
 
+	if resp.StatusCode >= http.StatusMultipleChoices && resp.StatusCode < http.StatusBadRequest {
+		return nil, fmt.Errorf("rest: %s %s: unexpected redirect (HTTP %d)", method, path, resp.StatusCode)
+	}
 	if resp.StatusCode >= http.StatusBadRequest {
 		return nil, c.classifyError(resp.StatusCode, data)
 	}
@@ -293,6 +310,9 @@ func (c *Client) scrub(s string) string {
 	if s == "" {
 		return s
 	}
+	if tok := c.basicAuthToken.Raw(); tok != "" {
+		s = strings.ReplaceAll(s, tok, "[REDACTED]")
+	}
 	if pw := c.password.Raw(); pw != "" {
 		s = strings.ReplaceAll(s, pw, "[REDACTED]")
 	}
@@ -307,7 +327,7 @@ func parseBaseAddress(address string, allowHTTP bool) (scheme, host string, err 
 	if strings.Contains(address, "://") {
 		u, err := url.Parse(address)
 		if err != nil {
-			return "", "", fmt.Errorf("rest: invalid address %q: %w", address, err)
+			return "", "", errors.New("rest: invalid address")
 		}
 		switch strings.ToLower(u.Scheme) {
 		case "https":
@@ -333,7 +353,7 @@ func parseBaseAddress(address string, allowHTTP bool) (scheme, host string, err 
 	}
 	u, err := url.Parse(scheme + "://" + address)
 	if err != nil {
-		return "", "", fmt.Errorf("rest: invalid address %q: %w", address, err)
+		return "", "", errors.New("rest: invalid address")
 	}
 	if err := validateParsedBaseURL(u); err != nil {
 		return "", "", err

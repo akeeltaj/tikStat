@@ -130,6 +130,8 @@ var reservedLabelKeys = map[string]struct{}{
 	"voltage_setting":     {},
 	"power_pair":          {},
 	"base_mac":            {},
+	"slave":               {},
+	"inactive":            {},
 }
 
 // Config is the validated, resolved configuration for tikstat.

@@ -74,6 +74,10 @@ func (g *PriorityGate) acquire(ctx context.Context) error {
 
 	select {
 	case <-ch:
+		if ctx.Err() != nil {
+			g.release()
+			return ErrBusy
+		}
 		return nil
 	case <-ctx.Done():
 		g.mu.Lock()

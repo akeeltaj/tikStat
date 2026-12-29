@@ -276,6 +276,76 @@ func TestPriorityGateCanceledWaiterReturnsErrBusy(t *testing.T) {
 	}
 }
 
+func TestPriorityGateCanceledWaiterRaceNeverLeaksOrInvokesInner(t *testing.T) {
+	t.Parallel()
+
+	for i := range 200 {
+		aEntered := make(chan struct{})
+		releaseA := make(chan struct{})
+		var bInvoked atomic.Bool
+
+		stub := &stubTransport{
+			getFn: func(_ context.Context, path string, _ url.Values) ([]byte, error) {
+				switch path {
+				case "A":
+					close(aEntered)
+					<-releaseA
+				case "B":
+					bInvoked.Store(true)
+				}
+				return []byte("[]"), nil
+			},
+		}
+
+		gate := transport.NewPriorityGate(stub)
+
+		aDone := make(chan error, 1)
+		go func() {
+			_, err := gate.Get(context.Background(), "A", nil)
+			aDone <- err
+		}()
+		<-aEntered
+
+		ctxB, cancelB := context.WithCancel(context.Background())
+		bDone := make(chan error, 1)
+		go func() {
+			_, err := gate.Get(ctxB, "B", nil)
+			bDone <- err
+		}()
+
+		// Give B a chance to enqueue, then cancel before releasing A so any
+		// handoff that still wins select(<-ch) observes a canceled context.
+		time.Sleep(50 * time.Microsecond)
+		cancelB()
+		close(releaseA)
+
+		if errA := <-aDone; errA != nil {
+			t.Fatalf("iter %d: caller A failed: %v", i, errA)
+		}
+		if errB := <-bDone; !errors.Is(errB, transport.ErrBusy) {
+			t.Fatalf("iter %d: caller B error = %v, want ErrBusy", i, errB)
+		}
+		if bInvoked.Load() {
+			t.Fatalf("iter %d: canceled caller B invoked inner transport", i)
+		}
+
+		// Subsequent caller C must acquire the gate cleanly (no leaked token).
+		cDone := make(chan error, 1)
+		go func() {
+			_, err := gate.Get(context.Background(), "C", nil)
+			cDone <- err
+		}()
+		select {
+		case errC := <-cDone:
+			if errC != nil {
+				t.Fatalf("iter %d: caller C failed: %v", i, errC)
+			}
+		case <-time.After(2 * time.Second):
+			t.Fatalf("iter %d: caller C timed out: gate slot leaked", i)
+		}
+	}
+}
+
 func TestPriorityGateCloseDelegates(t *testing.T) {
 	t.Parallel()
 
