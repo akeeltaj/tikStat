@@ -12,6 +12,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net/http"
 	"net/url"
 	"strings"
 	"time"
@@ -45,8 +46,8 @@ func (c *RadiosCollector) Name() string {
 	return "wifi_radios"
 }
 
-// Collect queries /interface/wifi, monitors running AP/station interfaces via
-// rest.MonitorByIDs, and optionally reads /interface/wifi/capsman/remote-cap.
+// Collect queries /interface/wifi, monitors running AP/station interfaces with
+// per-.id churn fallback, and optionally reads /interface/wifi/capsman/remote-cap.
 func (c *RadiosCollector) Collect(ctx context.Context, t transport.Transport, snap *model.RouterSnapshot) error {
 	data, err := t.Get(ctx, wifiPath, url.Values{".proplist": {wifiProplist}})
 	if err != nil {
@@ -141,75 +142,156 @@ func (c *RadiosCollector) mergeMonitor(ctx context.Context, t transport.Transpor
 		return nil
 	}
 
-	items, err := rest.MonitorByIDs(ctx, t, wifiMonitorPath, ids, wifiMonitorProplist)
-	if err != nil {
-		if errors.Is(err, transport.ErrNotSupported) {
-			return nil
+	data, err := t.Post(ctx, wifiMonitorPath, monitorPayload(strings.Join(ids, ","), wifiMonitorProplist))
+	if err == nil {
+		items, decErr := decodeMonitorItems(data)
+		if decErr != nil {
+			return fmt.Errorf("wifi_radios: decode %s: %w", wifiMonitorPath, decErr)
 		}
-		return fmt.Errorf("wifi_radios: %s: %w", wifiMonitorPath, err)
-	}
-
-	for i, item := range items {
-		var raw map[string]json.RawMessage
-		if err := json.Unmarshal(item, &raw); err != nil {
-			return fmt.Errorf("wifi_radios: decode %s item: %w", wifiMonitorPath, err)
-		}
-
-		idx := -1
-		if id := rawToString(raw[".id"]); id != "" {
-			if found, ok := byID[id]; ok {
-				idx = found
+		for i, item := range items {
+			var raw map[string]json.RawMessage
+			if err := json.Unmarshal(item, &raw); err != nil {
+				return fmt.Errorf("wifi_radios: decode %s item: %w", wifiMonitorPath, err)
 			}
-		}
-		if idx < 0 {
-			name := rawToString(raw["name"])
-			if name == "" {
-				name = rawToString(raw["interface"])
-			}
-			if name != "" {
-				if found, ok := byName[name]; ok {
+
+			idx := -1
+			if id := rawToString(raw[".id"]); id != "" {
+				if found, ok := byID[id]; ok {
 					idx = found
 				}
 			}
-		}
-		if idx < 0 && len(items) == len(ids) {
-			if found, ok := byID[ids[i]]; ok {
-				idx = found
+			if idx < 0 {
+				name := rawToString(raw["name"])
+				if name == "" {
+					name = rawToString(raw["interface"])
+				}
+				if name != "" {
+					if found, ok := byName[name]; ok {
+						idx = found
+					}
+				}
 			}
+			if idx < 0 && len(items) == len(ids) {
+				if found, ok := byID[ids[i]]; ok {
+					idx = found
+				}
+			}
+			if idx < 0 {
+				continue
+			}
+			applyMonitorFields(&radios[idx], raw)
 		}
-		if idx < 0 {
+		return nil
+	}
+
+	if errors.Is(err, transport.ErrNotSupported) {
+		return nil
+	}
+	if !isNoSuchItemOrNotFound(err) {
+		return fmt.Errorf("wifi_radios: %s: %w", wifiMonitorPath, err)
+	}
+
+	// Fall back per .id so responses correlate directly to the queried radio
+	// even when wifiMonitorProplist omits .id and name.
+	for _, id := range ids {
+		itemData, itemErr := t.Post(ctx, wifiMonitorPath, monitorPayload(id, wifiMonitorProplist))
+		if itemErr != nil {
+			if isNoSuchItemOrNotFound(itemErr) {
+				continue
+			}
+			if errors.Is(itemErr, transport.ErrNotSupported) {
+				return nil
+			}
+			return fmt.Errorf("wifi_radios: %s: %w", wifiMonitorPath, itemErr)
+		}
+		items, decErr := decodeMonitorItems(itemData)
+		if decErr != nil {
+			return fmt.Errorf("wifi_radios: decode %s: %w", wifiMonitorPath, decErr)
+		}
+		idx, ok := byID[id]
+		if !ok || len(items) == 0 {
 			continue
 		}
-
-		radio := &radios[idx]
-		if v := rawToString(raw["state"]); v != "" {
-			radio.State = v
+		var raw map[string]json.RawMessage
+		if err := json.Unmarshal(items[0], &raw); err != nil {
+			return fmt.Errorf("wifi_radios: decode %s item: %w", wifiMonitorPath, err)
 		}
-		if v := rawToString(raw["ap-address"]); v != "" {
-			radio.APAddress = ros.NormalizeMAC(v)
-		}
-		if v := rawToString(raw["hw-protection-mode"]); v != "" {
-			radio.HWProtectionMode = v
-		}
-		if v := rawToString(raw["afc-status"]); v != "" {
-			radio.AFCStatus = v
-		}
-		if freqHz, widthHz, standard, ok := ros.ParseWifiChannel(rawToString(raw["channel"])); ok {
-			radio.FrequencyHz = &freqHz
-			radio.ChannelWidthHz = &widthHz
-			radio.Standard = standard
-		}
-		if v, ok := ros.ParseFloat64(rawToString(raw["tx-power"])); ok {
-			radio.TxPowerDBM = &v
-		}
-		if v, ok := ros.ParseUint64(rawToString(raw["registered-peers"])); ok {
-			radio.RegisteredPeers = &v
-		}
-		if v, ok := ros.ParseUint64(rawToString(raw["authorized-peers"])); ok {
-			radio.AuthorizedPeers = &v
-		}
+		applyMonitorFields(&radios[idx], raw)
 	}
 	return nil
+}
+
+func applyMonitorFields(radio *model.WifiRadio, raw map[string]json.RawMessage) {
+	if v := rawToString(raw["state"]); v != "" {
+		radio.State = v
+	}
+	if v := rawToString(raw["ap-address"]); v != "" {
+		radio.APAddress = ros.NormalizeMAC(v)
+	}
+	if v := rawToString(raw["hw-protection-mode"]); v != "" {
+		radio.HWProtectionMode = v
+	}
+	if v := rawToString(raw["afc-status"]); v != "" {
+		radio.AFCStatus = v
+	}
+	if freqHz, widthHz, standard, ok := ros.ParseWifiChannel(rawToString(raw["channel"])); ok {
+		radio.FrequencyHz = &freqHz
+		radio.ChannelWidthHz = &widthHz
+		radio.Standard = standard
+	}
+	if v, ok := ros.ParseFloat64(rawToString(raw["tx-power"])); ok {
+		radio.TxPowerDBM = &v
+	}
+	if v, ok := ros.ParseUint64(rawToString(raw["registered-peers"])); ok {
+		radio.RegisteredPeers = &v
+	}
+	if v, ok := ros.ParseUint64(rawToString(raw["authorized-peers"])); ok {
+		radio.AuthorizedPeers = &v
+	}
+}
+
+func monitorPayload(numbers, proplist string) map[string]string {
+	payload := map[string]string{
+		"numbers": numbers,
+		"once":    "",
+	}
+	if proplist != "" {
+		payload[".proplist"] = proplist
+	}
+	return payload
+}
+
+func decodeMonitorItems(data []byte) ([]json.RawMessage, error) {
+	trimmed := bytes.TrimSpace(data)
+	if len(trimmed) == 0 || bytes.Equal(trimmed, []byte("null")) {
+		return nil, nil
+	}
+	switch trimmed[0] {
+	case '[':
+		var items []json.RawMessage
+		if err := json.Unmarshal(trimmed, &items); err != nil {
+			return nil, err
+		}
+		return items, nil
+	case '{':
+		var item json.RawMessage
+		if err := json.Unmarshal(trimmed, &item); err != nil {
+			return nil, err
+		}
+		return []json.RawMessage{item}, nil
+	default:
+		return nil, fmt.Errorf("unexpected JSON reply starting with %q", trimmed[0])
+	}
+}
+
+func isNoSuchItemOrNotFound(err error) bool {
+	if errors.Is(err, transport.ErrNotFound) || errors.Is(err, rest.ErrNoSuchItem) {
+		return true
+	}
+	var apiErr *rest.APIError
+	return errors.As(err, &apiErr) &&
+		apiErr.StatusCode == http.StatusBadRequest &&
+		strings.Contains(strings.ToLower(apiErr.Detail), "no such item")
 }
 
 func (c *RadiosCollector) collectRemoteCAPs(ctx context.Context, t transport.Transport) ([]model.RemoteCAP, error) {

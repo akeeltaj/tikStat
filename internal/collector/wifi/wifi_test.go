@@ -221,7 +221,8 @@ func TestCollectWifiRadiosChurnFallbackAndSkipsMissingRemoteCAP(t *testing.T) {
 			case "*1,*2":
 				return nil, rest.ErrNoSuchItem
 			case "*1":
-				return []byte(`[{".id":"*1","state":"running","channel":"2412/ax/Ce","tx-power":"17"}]`), nil
+				// Strictly match wifiMonitorProplist (no .id or name returned).
+				return []byte(`[{"state":"running","channel":"2412/ax/Ce","tx-power":"17","registered-peers":"5","authorized-peers":"4"}]`), nil
 			case "*2":
 				return nil, rest.ErrNoSuchItem
 			default:
@@ -237,11 +238,32 @@ func TestCollectWifiRadiosChurnFallbackAndSkipsMissingRemoteCAP(t *testing.T) {
 	if len(ft.postCalls) != 3 {
 		t.Fatalf("len(postCalls) = %d, want 3", len(ft.postCalls))
 	}
-	assertFloat64(t, "r0.FrequencyHz", snap.WifiRadios[0].FrequencyHz, 2412e6)
-	assertFloat64(t, "r0.ChannelWidthHz", snap.WifiRadios[0].ChannelWidthHz, 40e6)
-	if snap.WifiRadios[0].Standard != "ax" {
-		t.Errorf("r0.Standard = %q, want ax", snap.WifiRadios[0].Standard)
+
+	// Surviving radio (*1) must receive monitor fields correlated directly to its queried .id.
+	r0 := snap.WifiRadios[0]
+	if r0.State != "running" {
+		t.Errorf("r0.State = %q, want running", r0.State)
 	}
+	assertFloat64(t, "r0.FrequencyHz", r0.FrequencyHz, 2412e6)
+	assertFloat64(t, "r0.ChannelWidthHz", r0.ChannelWidthHz, 40e6)
+	if r0.Standard != "ax" {
+		t.Errorf("r0.Standard = %q, want ax", r0.Standard)
+	}
+	assertFloat64(t, "r0.TxPowerDBM", r0.TxPowerDBM, 17)
+	assertUint64(t, "r0.RegisteredPeers", r0.RegisteredPeers, 5)
+	assertUint64(t, "r0.AuthorizedPeers", r0.AuthorizedPeers, 4)
+
+	// Vanished radio (*2) retains config fields without monitor fields.
+	r1 := snap.WifiRadios[1]
+	if r1.ID != "*2" || r1.Name != "wifi2" || r1.Mode != "ap" {
+		t.Errorf("r1 config fields = %+v", r1)
+	}
+	assertBool(t, "r1.Running", r1.Running, true)
+	assertBool(t, "r1.Disabled", r1.Disabled, false)
+	if r1.State != "" || r1.Standard != "" || r1.FrequencyHz != nil || r1.ChannelWidthHz != nil || r1.TxPowerDBM != nil || r1.RegisteredPeers != nil || r1.AuthorizedPeers != nil {
+		t.Errorf("vanished r1 must not have monitor fields populated, got %+v", r1)
+	}
+
 	if len(snap.RemoteCAPs) != 0 {
 		t.Errorf("expected 0 RemoteCAPs when unsupported, got %d", len(snap.RemoteCAPs))
 	}
