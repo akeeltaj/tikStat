@@ -1,0 +1,47 @@
+[
+  {
+    "name": "ether1-wan",
+    "status": "link-ok",
+    "auto-negotiation": "done",
+    "rate": "2.5Gbps",
+    "full-duplex": "true",
+    "tx-flow-control": "true",
+    "rx-flow-control": "false",
+    "fec": "off",
+    "combo-state": "copper",
+    "sfp-module-present": "false",
+    "sfp-temperature": "99",
+    "sfp-tx-bias-current": "50"
+  },
+  {
+    "name": "sfp-sfpplus1",
+    "status": "link-ok",
+    "auto-negotiation": "disabled",
+    "rate": "10Gbps",
+    "full-duplex": "true",
+    "tx-flow-control": "false",
+    "rx-flow-control": "false",
+    "fec": "fec91",
+    "sfp-module-present": "true",
+    "sfp-rx-loss": "false",
+    "sfp-tx-fault": "false",
+    "sfp-type": "SFP/SFP+/SFP28/SFP56",
+    "sfp-vendor-name": "EXAMPLE-OPTICS",
+    "sfp-vendor-part-number": "EX-SFP-10G-SR",
+    "sfp-vendor-serial": "EX000001",
+    "sfp-wavelength": "850",
+    "sfp-temperature": "41.5",
+    "sfp-supply-voltage": "3.28",
+    "sfp-tx-bias-current": "12.5",
+    "sfp-tx-power": "-2.4",
+    "sfp-rx-power": "-3.1",
+    "eeprom-checksum": "good"
+  },
+  {
+    "name": "sfp-sfpplus2",
+    "status": "no-link",
+    "auto-negotiation": "incomplete",
+    "rate": "unknown",
+    "sfp-module-present": "false"
+  }
+]

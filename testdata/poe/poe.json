@@ -1,0 +1,29 @@
+[
+  {
+    ".id": "*5",
+    "name": "ether5-ap",
+    "port-type": "poe-out",
+    "poe-out": "auto-on",
+    "poe-voltage": "auto",
+    "poe-priority": "10",
+    "power-cycle-ping-enabled": "true"
+  },
+  {
+    ".id": "*6",
+    "name": "ether6-cam",
+    "port-type": "poe-out",
+    "poe-out": "auto-on",
+    "poe-voltage": "low",
+    "poe-priority": "20",
+    "power-cycle-ping-enabled": "false"
+  },
+  {
+    ".id": "*7",
+    "name": "ether7-gone",
+    "port-type": "poe-out",
+    "poe-out": "auto-on",
+    "poe-voltage": "auto",
+    "poe-priority": "30",
+    "power-cycle-ping-enabled": "false"
+  }
+]

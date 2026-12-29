@@ -1,0 +1,50 @@
+[
+  {
+    ".id": "*1",
+    "name": "ether1-wan",
+    "default-name": "ether1",
+    "type": "ether",
+    "mac-address": "02:00:00:00:01:01",
+    "mtu": "1500",
+    "actual-mtu": "1500",
+    "l2mtu": "1598",
+    "max-l2mtu": "9214",
+    "slave": "false",
+    "dynamic": "false",
+    "inactive": "false",
+    "power-limited": "false",
+    "vrf": "main",
+    "comment": "WAN uplink"
+  },
+  {
+    ".id": "*2",
+    "name": "sfp-sfpplus1",
+    "default-name": "sfp-sfpplus1",
+    "type": "ether",
+    "mac-address": "02:00:00:00:01:02",
+    "mtu": "1500",
+    "actual-mtu": "1500",
+    "l2mtu": "1598",
+    "max-l2mtu": "10218",
+    "slave": "true",
+    "dynamic": "false",
+    "inactive": "false",
+    "vrf": "main",
+    "comment": "Core fiber"
+  },
+  {
+    ".id": "*3",
+    "name": "sfp-sfpplus2",
+    "default-name": "sfp-sfpplus2",
+    "type": "ether",
+    "mac-address": "02:00:00:00:01:03",
+    "mtu": "1500",
+    "actual-mtu": "1500",
+    "l2mtu": "1598",
+    "max-l2mtu": "10218",
+    "slave": "false",
+    "dynamic": "false",
+    "inactive": "true",
+    "comment": "Empty SFP cage"
+  }
+]

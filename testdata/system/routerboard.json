@@ -1,0 +1,11 @@
+{
+  "routerboard": "true",
+  "board-name": "RB5009UG+S+IN",
+  "model": "RB5009UG+S+IN",
+  "revision": "r2",
+  "serial-number": "EXAMPLE00001",
+  "firmware-type": "70x0",
+  "minimum-firmware": "7.10",
+  "current-firmware": "7.18.2",
+  "upgrade-firmware": "7.18.2"
+}

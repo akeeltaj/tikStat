@@ -1,0 +1,39 @@
+[
+  {
+    ".id": "*1",
+    "name": "ether1-wan",
+    "running": "true",
+    "disabled": "false",
+    "link-downs": "2",
+    "rx-byte": "1048576",
+    "tx-byte": "524288",
+    "rx-packet": "1200",
+    "tx-packet": "800",
+    "rx-drop": "3",
+    "tx-drop": "1",
+    "tx-queue-drop": "4",
+    "rx-error": "0",
+    "tx-error": "0",
+    "fp-rx-byte": "900000",
+    "fp-tx-byte": "450000",
+    "fp-rx-packet": "1000",
+    "fp-tx-packet": "650",
+    "fp-rps-drop": "2"
+  },
+  {
+    ".id": "*2",
+    "name": "bridge-lan",
+    "running": "true",
+    "disabled": "false",
+    "link-downs": "0",
+    "rx-byte": "204800",
+    "tx-byte": "102400",
+    "rx-packet": "300",
+    "tx-packet": "250",
+    "rx-drop": "0",
+    "tx-drop": "0",
+    "tx-queue-drop": "0",
+    "rx-error": "0",
+    "tx-error": "0"
+  }
+]

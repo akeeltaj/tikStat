@@ -1,0 +1,44 @@
+[
+  {
+    ".id": "*1",
+    "address": "192.0.2.10",
+    "mac-address": "02:00:00:50:00:aa",
+    "interface": "ether2",
+    "status": "reachable",
+    "vrf": "main",
+    "dynamic": "true",
+    "dhcp": "true",
+    "complete": "true",
+    "published": "false",
+    "disabled": "false",
+    "invalid": "false"
+  },
+  {
+    ".id": "*2",
+    "address": "192.0.2.10",
+    "mac-address": "02:00:00:50:00:bb",
+    "interface": "ether3",
+    "status": "stale",
+    "vrf": "mgmt",
+    "dynamic": "true",
+    "dhcp": "false",
+    "complete": "true",
+    "published": "false",
+    "disabled": "false",
+    "invalid": "false"
+  },
+  {
+    ".id": "*3",
+    "address": "198.51.100.99",
+    "mac-address": "",
+    "interface": "ether2",
+    "status": "incomplete",
+    "vrf": "main",
+    "dynamic": "true",
+    "dhcp": "false",
+    "complete": "false",
+    "published": "false",
+    "disabled": "false",
+    "invalid": "false"
+  }
+]

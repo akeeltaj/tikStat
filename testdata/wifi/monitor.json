@@ -1,0 +1,13 @@
+[
+  {
+    ".id": "*1",
+    "state": "running",
+    "channel": "5180/ax/Ceee",
+    "ap-address": "02:00:00:10:00:01",
+    "registered-peers": "4",
+    "authorized-peers": "3",
+    "tx-power": "20",
+    "hw-protection-mode": "rts-cts",
+    "afc-status": "not-applicable"
+  }
+]

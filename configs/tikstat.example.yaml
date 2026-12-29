@@ -1,0 +1,93 @@
+# tikstat example configuration (synthetic RFC 5737 / example.com values).
+# Plaintext "password:" fields are rejected at startup; use *_env or *_file only.
+
+server:
+  listen_address: ":9436"
+  read_header_timeout: 5s
+  idle_timeout: 60s
+  expose_go_metrics: false   # Applies only to /metrics?profile=full, never /metrics/live or /probe
+
+scrape:
+  max_concurrency: 8
+  profiles:
+    live:
+      timeout: 4s
+      collectors:
+        - interface_counters
+        - wifi_clients
+    inventory:
+      timeout: 15s
+      collectors:
+        - system
+        - health
+        - disk
+        - interface_inventory
+        - poe
+        - dhcp
+        - wifi_radios
+        - bridge_host
+        - arp
+    full:
+      timeout: 20s
+      collectors:
+        - system
+        - health
+        - disk
+        - interface_counters
+        - interface_inventory
+        - poe
+        - dhcp
+        - wifi_radios
+        - wifi_clients
+        - bridge_host
+        - arp
+
+defaults:
+  username_env: "TIKSTAT_USER"          # Or username / username_file
+  password_file: "/run/secrets/ros_pw"  # Or password_env (plaintext password: REJECTED)
+  allow_http: false
+  request_timeout: 5s                   # Must be > 0 and < 55s
+  tls:
+    ca_file: "/etc/tikstat/ca.crt"
+    insecure_skip_verify: false
+  collectors:
+    system:
+      enabled: true
+    health:
+      enabled: true
+    disk:
+      enabled: true
+    interface_counters:
+      enabled: true
+    interface_inventory:
+      enabled: true
+      ethernet_extended_stats: false    # Opt-in to avoid series explosion on large switches
+    poe:
+      enabled: true
+    dhcp:
+      enabled: true
+    wifi_radios:
+      enabled: true
+    wifi_clients:
+      enabled: true
+    bridge_host:
+      enabled: true
+      include_local: true
+    arp:
+      enabled: true
+
+routers:
+  - name: "router-edge"
+    address: "192.0.2.10"               # host or host:port (no scheme/path)
+    labels:
+      site: "site-a"                    # Arbitrary non-reserved custom labels
+      role: "edge"
+    # Optional per-router overrides: username*, password_*, tls, allow_http, request_timeout, collectors
+  - name: "ap-lobby"
+    address: "ap-lobby.example.com:443"
+    labels:
+      site: "site-a"
+      role: "ap"
+    collectors:
+      dhcp:
+        enabled: false

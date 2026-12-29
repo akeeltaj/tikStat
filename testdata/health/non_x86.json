@@ -1,0 +1,44 @@
+[
+  {
+    ".id": "*1",
+    "name": "voltage",
+    "value": "24.2",
+    "type": "V"
+  },
+  {
+    ".id": "*2",
+    "name": "current",
+    "value": "0.85",
+    "type": "A"
+  },
+  {
+    ".id": "*3",
+    "name": "power-consumption",
+    "value": "20.6",
+    "type": "W"
+  },
+  {
+    ".id": "*4",
+    "name": "cpu-temperature",
+    "value": "48",
+    "type": "C"
+  },
+  {
+    ".id": "*5",
+    "name": "fan1-speed",
+    "value": "1850",
+    "type": "RPM"
+  },
+  {
+    ".id": "*6",
+    "name": "psu1-state",
+    "value": "ok",
+    "type": ""
+  },
+  {
+    ".id": "*7",
+    "name": "psu2-state",
+    "value": "fail",
+    "type": ""
+  }
+]
