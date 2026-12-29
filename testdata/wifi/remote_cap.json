@@ -1,0 +1,14 @@
+[
+  {
+    ".id": "*1",
+    "identity": "ap-floor1.example.com",
+    "address": "192.0.2.51",
+    "board-name": "cAP ax",
+    "version": "7.16.2",
+    "state": "running",
+    "base-mac": "02:00:00:20:00:01",
+    "radios": "2",
+    "serial-number": "SYN0000001",
+    "uptime": "3d4h5m6s"
+  }
+]

@@ -1,0 +1,24 @@
+[
+  {
+    ".id": "*1",
+    "interface": "wifi1",
+    "ssid": "corp-example",
+    "mac-address": "02:00:00:30:00:aa",
+    "dhcp-address": "192.0.2.150",
+    "dhcp-hostname": "laptop-1",
+    "uptime": "1h2m3s",
+    "last-activity": "500ms",
+    "signal": "-58",
+    "auth-type": "wpa3-psk",
+    "mfp": "true",
+    "band": "5ghz-ax",
+    "tx-rate": "1200900000",
+    "rx-rate": "866700000",
+    "packets": "10,30",
+    "bytes": "1200,3400",
+    "tx-bits-per-second": "4200000",
+    "rx-bits-per-second": "1800000",
+    "vlan-id": "10",
+    "authorized": "true"
+  }
+]

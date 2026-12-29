@@ -1,0 +1,43 @@
+[
+  {
+    ".id": "*1",
+    "mac-address": "02:00:00:40:00:aa",
+    "vid": "10",
+    "on-interface": "ether2",
+    "interface": "bridge-lan",
+    "bridge": "bridge-lan",
+    "dynamic": "true",
+    "local": "false",
+    "external": "false",
+    "disabled": "false",
+    "invalid": "false",
+    "remote-ip": "198.51.100.5",
+    "dhcpv4-ip": "192.0.2.40",
+    "dhcpv4-status": "bound"
+  },
+  {
+    ".id": "*2",
+    "mac-address": "02:00:00:40:00:aa",
+    "vid": "20",
+    "interface": "ether3",
+    "bridge": "bridge-lan",
+    "dynamic": "true",
+    "local": "false",
+    "external": "true",
+    "disabled": "false",
+    "invalid": "false"
+  },
+  {
+    ".id": "*3",
+    "mac-address": "02:00:00:40:00:01",
+    "vid": "1",
+    "on-interface": "bridge-lan",
+    "interface": "bridge-lan",
+    "bridge": "bridge-lan",
+    "dynamic": "false",
+    "local": "true",
+    "external": "false",
+    "disabled": "false",
+    "invalid": "false"
+  }
+]
