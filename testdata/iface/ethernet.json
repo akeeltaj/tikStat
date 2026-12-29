@@ -1,0 +1,40 @@
+[
+  {
+    ".id": "*1",
+    "name": "ether1-wan",
+    "default-name": "ether1",
+    "switch": "switch1",
+    "loop-protect-status": "off",
+    "rx-fcs-error": "1",
+    "rx-align-error": "2",
+    "rx-fragment": "3",
+    "rx-overflow": "4",
+    "rx-pause": "5",
+    "rx-broadcast": "60",
+    "rx-multicast": "70",
+    "rx-unicast": "800",
+    "tx-pause": "6",
+    "tx-broadcast": "20",
+    "tx-multicast": "30",
+    "tx-unicast": "900",
+    "tx-collision": "7",
+    "tx-late-collision": "8",
+    "tx-underrun": "9",
+    "rs-fec-corrected": "10",
+    "rs-fec-uncorrected": "11"
+  },
+  {
+    ".id": "*2",
+    "name": "sfp-sfpplus1",
+    "default-name": "sfp-sfpplus1",
+    "switch": "switch1",
+    "loop-protect-status": "on"
+  },
+  {
+    ".id": "*3",
+    "name": "sfp-sfpplus2",
+    "default-name": "sfp-sfpplus2",
+    "switch": "switch1",
+    "loop-protect-status": "off"
+  }
+]

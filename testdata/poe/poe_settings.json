@@ -1,0 +1,8 @@
+{
+  "psu-poe-out-max-power": "76",
+  "psu1-poe-out-max-power": "162.5",
+  "psu2-poe-out-max-power": "160",
+  "jack-poe-out-max-power": "45",
+  "poe-out-limit-power": "240",
+  "attiny-firmware": "2.4"
+}

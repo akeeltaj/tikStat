@@ -1,0 +1,25 @@
+[
+  {
+    "name": "ether5-ap",
+    "port-type": "poe-out",
+    "poe-out": "auto-on",
+    "poe-voltage": "high",
+    "poe-out-status": "powered-on",
+    "poe-out-voltage": "53.2",
+    "poe-out-current": "210",
+    "poe-out-power": "11.2",
+    "poe-out-power-pair": "b",
+    "power-cycle-host-alive": "true"
+  },
+  {
+    "name": "ether6-cam",
+    "port-type": "poe-out",
+    "poe-out": "auto-on",
+    "poe-voltage": "low",
+    "poe-out-status": "waiting-for-load",
+    "poe-out-voltage": "",
+    "poe-out-current": "",
+    "poe-out-power": "",
+    "power-cycle-host-alive": "false"
+  }
+]
