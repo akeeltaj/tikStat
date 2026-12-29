@@ -1,0 +1,8 @@
+{
+  "ddns-enabled": "true",
+  "public-address": "203.0.113.10",
+  "public-address-ipv6": "2001:db8::10",
+  "dns-name": "router-edge.example.com",
+  "status": "updated",
+  "warning": ""
+}
